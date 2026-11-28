@@ -707,6 +707,8 @@ const GUFA_LINT_ENABLED = true
       wordBasedSuggestions: 'currentDocument',
       acceptSuggestionOnEnter: 'on',
       tabCompletion: 'on',
+      /* onType 格式化：23-autoclose 靠它实现「输入 > 自动补结束标签」（Monaco 默认 false）。 */
+      formatOnType: true,
     }
   }
 
@@ -999,6 +1001,12 @@ const GUFA_LINT_ENABLED = true
             }
           } catch (error) {
             /* 补全注册失败不影响编辑器 */
+          }
+          /* 输入 `>` 自动补结束标签（VS Code 的 auto closing tags，见 23-autoclose）。 */
+          try {
+            if (typeof G.registerAutoClosingTags === 'function') G.registerAutoClosingTags(monaco)
+          } catch (error) {
+            /* 自动闭合注册失败不影响编辑器 */
           }
           /* 诊断统一由 Host 提供：JS 用项目 ESLint（尊重 .eslintrc/globals/rules），
              TS 回落 Host tsc；关掉 Monaco worker 诊断，避免同一个错误画两条线/问题计数翻倍。 */
