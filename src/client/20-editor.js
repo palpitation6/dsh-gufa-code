@@ -990,6 +990,16 @@ const GUFA_LINT_ENABLED = true
           } catch {
             /* ignore */
           }
+          /* 补全：HTML/CSS/JS/TS 走 Monaco 自带语言服务；Vue / Java 由 22-completion 提供。 */
+          try {
+            if (typeof G.registerCompletionProviders === 'function') {
+              G.registerCompletionProviders(monaco, {
+                root: () => (typeof propsRef.current.root === 'string' ? propsRef.current.root : ''),
+              })
+            }
+          } catch (error) {
+            /* 补全注册失败不影响编辑器 */
+          }
           /* 诊断统一由 Host 提供：JS 用项目 ESLint（尊重 .eslintrc/globals/rules），
              TS 回落 Host tsc；关掉 Monaco worker 诊断，避免同一个错误画两条线/问题计数翻倍。 */
           try {
