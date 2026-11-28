@@ -2020,10 +2020,14 @@ html[data-gufa-ide] .liang-skin-backdrop{display:none!important}
 .gufa-more-entry:hover{background:var(--dsw-alias-interactive-bg-hover, var(--gufa-hover))}
 .gufa-more-entry-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 经典模式聊天右上角工具区的「古法编程」入口：只加一个显眼边框，其余保持原生 link 样式 */
-.gufa-header-entry{min-height:28px;flex:none;display:inline-flex;align-items:center;padding:3px 9px;border:1.5px solid var(--gufa-accent, #b13a2b);border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary, var(--gufa-text-dim));font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease}
-.gufa-header-entry:hover{color:var(--dsw-alias-label-primary, var(--gufa-text));background:var(--dsw-alias-interactive-bg-hover, var(--gufa-hover))}
-.gufa-header-entry:focus-visible{outline:2px solid var(--dsw-focus-ring-color, var(--gufa-accent));outline-offset:2px}
-.gufa-header-entry-label{white-space:nowrap}
+/* 聊天头部入口：与 DSH 自带图标按钮同尺寸同手感（28×28、6px 圆角、悬浮底色加深、原生 title 提示） */
+.gufa-header-entry{width:28px;height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;
+  border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary, var(--gufa-text-dim));cursor:pointer;
+  transition:background .15s ease,color .15s ease}
+.gufa-header-entry:hover{background:var(--dsw-alias-interactive-bg-hover, var(--gufa-hover));color:var(--dsw-alias-label-primary, var(--gufa-text))}
+.gufa-header-entry:active{background:var(--dsw-alias-interactive-bg-active, var(--gufa-hover))}
+.gufa-header-entry:focus-visible{outline:2px solid var(--dsw-focus-ring-color, var(--gufa-accent));outline-offset:1px}
+.gufa-header-entry svg{display:block;width:16px;height:16px;pointer-events:none}
 .gufa-menu{position:absolute;z-index:2147483000;min-width:150px;padding:5px;border-radius:9px;border:1px solid var(--gufa-border-strong);
   background:var(--gufa-solid-overlay-bg);box-shadow:0 12px 30px color-mix(in srgb, #000 28%, transparent)}
 .gufa-menu-item{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 9px;border:0;border-radius:6px;
@@ -2042,7 +2046,7 @@ html[data-gufa-ide] .liang-skin-backdrop{display:none!important}
 .gufa-root[data-backdrop="on"] .gufa-editor-area{background:color-mix(in srgb, var(--gufa-bg) 46%, transparent)}
 .gufa-root[data-backdrop="on"] .gufa-tabs{background:color-mix(in srgb, var(--gufa-layer) 64%, transparent)}
 .gufa-root[data-backdrop="on"] .gufa-chatpane{background:color-mix(in srgb, var(--gufa-bg) 46%, transparent)}
-.gufa-root[data-backdrop="on"] .gufa-dock-host{background:transparent}
+.gufa-root[data-backdrop="on"] .gufa-dock-host{background:color-mix(in srgb, var(--gufa-bg) 72%, transparent)}
 .gufa-root[data-backdrop="on"] .gufa-chatdock{background:transparent}
 .gufa-root[data-backdrop="on"] .gufa-statusbar{background:color-mix(in srgb, var(--gufa-layer) 70%, transparent)}
 .gufa-root[data-backdrop="on"] .gufa-dock-toolbar{background:color-mix(in srgb, var(--gufa-layer) 62%, transparent)}
@@ -2077,10 +2081,11 @@ html[data-gufa-ide] .liang-skin-backdrop{display:none!important}
 .gufa-dock-fallback{display:flex;flex-direction:column;height:100%;min-height:0}
 .gufa-dock-notice{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:11px;color:var(--gufa-text-dim);border-bottom:1px solid var(--gufa-border);background:var(--gufa-layer)}
 .gufa-dock-missing{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:10px}
-/* IDE 模式右侧停靠的官方会话不再自己画底：根节点、直接子层与滚动容器透明，露出
-   .gufa-dock-host 的 --gufa-bg（与编辑器/终端/资源管理器同一底色），避免右侧对话区
-   在浅色主题或皮肤背景模式下明显偏白/偏实，和其余面板不一致。 */
-html[data-gufa-ide] [data-gufa-dock],
+/* IDE 模式右侧停靠的官方会话：会话根与滚动容器一律透明，底色完全由 .gufa-dock-host 提供，
+   与左侧资源管理器 / 编辑器取同一个变量，右侧才不会像一块浮在外面的卡片。
+   同时清掉会话根可能带的圆角与阴影（正是「悬浮感」的来源）。 */
+html[data-gufa-ide] [data-gufa-dock]{
+  background:transparent!important;box-shadow:none!important;border-radius:0!important}
 html[data-gufa-ide] [data-gufa-dock] > *,
 html[data-gufa-ide] [data-gufa-dock] [data-conversation-scroll],
 html[data-gufa-ide] [data-gufa-dock] [data-conversation-content]{background:transparent!important}

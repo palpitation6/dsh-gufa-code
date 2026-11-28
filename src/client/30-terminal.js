@@ -701,10 +701,11 @@ function GufaTerminalView(props) {
 
     const openStream = (ticket, since) => {
       if (disposed) return
-      let base = location.href
       try {
-        base = typeof G.serverBase === 'function' ? G.serverBase() : location.href
-        const url = new URL('gufa-code/terminal-stream', base)
+        /* 必须用同源相对路径：桌面壳的页面源是 dsh-app://app，而 G.serverBase() 给的是真实 Host
+           （http://127.0.0.1:PORT）。跨源 fetch 没有 CORS 头，会被 Chromium 拦成 "Failed to fetch"，
+           终端就永远停在「加载中」。相对路径由桌面壳的协议处理器转发到 Host，浏览器模式下同源。 */
+        const url = new URL('/gufa-code/terminal-stream', location.href)
         url.searchParams.set('ticket', ticket)
         url.searchParams.set('root', root === null ? '' : root)
         url.searchParams.set('id', terminalId)
