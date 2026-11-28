@@ -72,9 +72,30 @@ export function sendError(res, error) {
   send(res, known.status, { ok: false, error: { code: known.code, message: known.message } })
 }
 
+/**
+ * 旧版 DSH（< 0.2.2-rc.2）的准入校验入口：`connection.requestRejection`。
+ * 新版 DSH 已移除该方法（见官方升级指南 connection-page-peer），路由准入改由
+ * `ctx.webServer.register({ auth })`（默认 required）与准入 Peer 承担；此时返回 undefined。
+ * @returns {number | undefined} 拒绝时的 HTTP 状态码；放行或当前 DSH 无该方法时返回 undefined。
+ */
+export function requestRejectionOf(connection, req) {
+  if (connection === null || connection === undefined) return undefined
+  if (typeof connection.requestRejection !== 'function') return undefined
+  try {
+    return connection.requestRejection(req)
+  } catch {
+    return 500
+  }
+}
+
+/** 当前 DSH 是否还提供 connection.requestRejection（新版为 false）。 */
+export function hasRequestRejection(connection) {
+  return connection !== null && connection !== undefined && typeof connection.requestRejection === 'function'
+}
+
 /** 复用 Harness 鉴权与 Host/Origin 围栏。返回 true 表示放行。 */
 export function authorize(req, res, connection) {
-  const rejection = connection.requestRejection(req)
+  const rejection = requestRejectionOf(connection, req)
   if (rejection === undefined) return true
   send(res, rejection, { ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden', message: 'unauthorized' } })
   return false
@@ -359,7 +380,9 @@ export function createRouter(ctx) {
       ctx.effect(() => ctx.webServer.registerUpgrade({
         path: '/gufa-code/ws',
         handler: async (req, socket, head) => {
-          if (ctx.connection.requestRejection(req) !== undefined || !localRequestAllowed(req)) {
+          /* 新版 DSH 没有 requestRejection：webServer 的 upgrade 准入（默认 required）已放行，
+             这里只保留本机来源围栏。 */
+          if ((hasRequestRejection(ctx.connection) && requestRejectionOf(ctx.connection, req) !== undefined) || !localRequestAllowed(req)) {
             socket.destroy()
             return
           }

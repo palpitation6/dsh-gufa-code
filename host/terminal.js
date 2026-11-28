@@ -18,8 +18,10 @@
  */
 import { appendFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { WebSocketServer } from 'ws'
-import { ApiError, parseWsJson, wsJson } from './context.js'
+import { ApiError, hasRequestRejection, parseWsJson, requestRejectionOf, wsJson } from './context.js'
 import {
   clampInteger,
   DEFAULT_COLS,
@@ -38,8 +40,9 @@ import {
   terminalTitleFor,
 } from './terminal-pty.js'
 
-/** 诊断日志：桌面壳的页面在 dsh-app:// 下，排查 WS 问题时把关键信息落到本机文件。 */
-const DEBUG_LOG_PATH = '/tmp/gufa-code-debug.log'
+/** 诊断日志：桌面壳的页面在 dsh-app:// 下，排查 WS 问题时把关键信息落到本机文件。
+ *  Windows 没有 /tmp，写死路径会让写日志静默失败，统一落到系统临时目录。 */
+const DEBUG_LOG_PATH = join(tmpdir(), 'gufa-code-debug.log')
 function debugLog(...parts) {
   try {
     const line = `[${new Date().toISOString()}] ${parts
@@ -870,11 +873,11 @@ export function register(router, env) {
             const ticket = url.searchParams.get('ticket') ?? ''
             let authorized = ticketValid(ticket)
             if (!authorized) {
-              try {
-                authorized = env.ctx.connection.requestRejection(req) === undefined
-              } catch {
-                authorized = false
-              }
+              /* 新版 DSH（>= 0.2.2-rc.2）移除了 connection.requestRejection：upgrade 准入已在
+                 webServer 层按默认 required 策略完成，这里不再重复校验；旧版仍按 Cookie 判定。 */
+              authorized = hasRequestRejection(env.ctx.connection)
+                ? requestRejectionOf(env.ctx.connection, req) === undefined
+                : true
               debugLog('terminal-ws', 'ticket-miss', 'cookie-auth=', authorized, 'host=', req.headers.host, 'origin=', req.headers.origin, 'sfs=', req.headers['sec-fetch-site'])
             }
             if (!authorized) {

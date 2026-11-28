@@ -14,7 +14,9 @@ import { floatBinaryCandidates, parsePowerShellWindowList, parseTasklistPids, pa
 import { windowsWindowListScript } from './window-list-script.js'
 
 const PLUGIN_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const DEBUG_LOG_PATH = '/tmp/gufa-code-debug.log'
+/* 诊断日志路径：Windows 上没有 /tmp，写死会让 appendFileSync 直接 ENOENT 且被静默吞掉，
+   这里统一用系统临时目录（Linux/macOS 仍是 /tmp，Windows 是 %TEMP%）。 */
+const DEBUG_LOG_PATH = join(tmpdir(), 'gufa-code-debug.log')
 const FLOAT_PREFS_PATH = join(homedir(), '.dsh', 'gufa-float-prefs.json')
 const PLUGIN_VERSION = (() => {
   try {

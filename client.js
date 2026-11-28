@@ -16,7 +16,7 @@ const GUFA_NS = 'gufa-code'
 const G = {}
 G.NS = GUFA_NS
 /** 客户端构建标记（排查页面是否加载了新代码时看标题栏） */
-G.BUILD = '1.3.225'
+G.BUILD = '1.3.226'
 G.PANEL_ID = 'gufa-code'
 /** 从哪个工作区点进来的（工作区菜单/节点按钮写入，App 启动时消费）。 */
 G.pendingEntryWorkspace = null
@@ -1361,6 +1361,10 @@ html[data-gufa-ide] [class*="rightbarCol"],
 html[data-gufa-float] [class*="rightbarCol"]{display:none!important}
 
 html[data-gufa-ide] .dsh-pet-root{z-index:2147483050!important}
+/* 鲸鱼挂件（dsh-whale-widget 的 .dshwv-root，自身 z-index 9999）在 IDE 模式提到右侧停靠会话
+   （2147483040）之上，否则整只挂件会被官方会话面板盖住；DSH 官方菜单/弹窗（2147483060）仍在它之上。
+   鲸鱼根节点自带 pointer-events:none，抬高层级不会挡住聊天区的点击。 */
+html[data-gufa-ide] .dshwv-root{z-index:2147483050!important}
 /* 聊天栏收起时，把覆盖层下面的官方会话（可能几千个 DOM 节点）真正隐藏，
    避免编辑器滚动时整页 layout/paint 把它一起算进去。 */
 /* 古法/摸鱼模式下皮肤自身的粒子 canvas 不参与绘制（防止 WebGL/rAF 在覆盖层下面持续跑） */
@@ -1370,6 +1374,7 @@ html[data-gufa-float] .liang-ambient{display:none!important}
 html[data-gufa-external-modal] [data-gufa-dock]{z-index:2!important}
 html[data-gufa-external-modal] #gufa-portal-root{z-index:1!important}
 html[data-gufa-external-modal] .dsh-pet-root{z-index:2!important}
+html[data-gufa-external-modal] .dshwv-root{z-index:2!important}
 html[data-gufa-external-modal] div[data-dsh-pet-root]{z-index:2!important}
 /* 桌宠（@linxin666/dsh-pet）在 IDE 模式提到覆盖层之上，避免被古法编程面板遮住 */
 html[data-gufa-ide] div[data-dsh-pet-root]{position:fixed;inset:0;z-index:2147483050;pointer-events:none}
@@ -2080,6 +2085,13 @@ html[data-gufa-ide] .liang-skin-backdrop{display:none!important}
 .gufa-dock-fallback{display:flex;flex-direction:column;height:100%;min-height:0}
 .gufa-dock-notice{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:11px;color:var(--gufa-text-dim);border-bottom:1px solid var(--gufa-border);background:var(--gufa-layer)}
 .gufa-dock-missing{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:10px}
+/* IDE 模式右侧停靠的官方会话不再自己画底：根节点、直接子层与滚动容器透明，露出
+   .gufa-dock-host 的 --gufa-bg（与编辑器/终端/资源管理器同一底色），避免右侧对话区
+   在浅色主题或皮肤背景模式下明显偏白/偏实，和其余面板不一致。 */
+html[data-gufa-ide] [data-gufa-dock],
+html[data-gufa-ide] [data-gufa-dock] > *,
+html[data-gufa-ide] [data-gufa-dock] [data-conversation-scroll],
+html[data-gufa-ide] [data-gufa-dock] [data-conversation-content]{background:transparent!important}
 [data-gufa-dock="1"] [class*="headerCorner"]{display:none!important}
 [data-gufa-dock="1"] [class*="widthHandle"]{display:none!important}
 [data-gufa-dock="1"]{box-sizing:border-box!important;border-left:1px solid var(--dsw-alias-border-l1)!important;
@@ -13617,7 +13629,13 @@ G.GufaApp = function GufaApp(props) {
   const [sessionStatusReady, setSessionStatusReady] = useState(false)
   useEffect(() => {
     const ui = G.ctx === null || G.ctx === undefined ? undefined : G.ctx.get('uiSession')
-    const source = ui?.sessionStatus
+    /* DSH >= 0.2.2-rc.2 把会话状态表拆成独立服务 `uiSession.sessionStatus`（读取需要 inject）。
+       这里按服务名直取（cordis 的 ctx.get 不要求 inject），旧版 DSH 回退到旧的属性读取。 */
+    let source
+    try { source = ui?.sessionStatus } catch { source = undefined }
+    if (source === undefined || source === null) {
+      try { source = G.ctx === null || G.ctx === undefined ? undefined : G.ctx.get('uiSession.sessionStatus') } catch { source = undefined }
+    }
     if (source === undefined || source === null || typeof source.getSnapshot !== 'function') return undefined
     setSessionStatusReady(true)
     const sync = () => {

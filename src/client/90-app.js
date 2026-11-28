@@ -386,7 +386,13 @@ G.GufaApp = function GufaApp(props) {
   const [sessionStatusReady, setSessionStatusReady] = useState(false)
   useEffect(() => {
     const ui = G.ctx === null || G.ctx === undefined ? undefined : G.ctx.get('uiSession')
-    const source = ui?.sessionStatus
+    /* DSH >= 0.2.2-rc.2 把会话状态表拆成独立服务 `uiSession.sessionStatus`（读取需要 inject）。
+       这里按服务名直取（cordis 的 ctx.get 不要求 inject），旧版 DSH 回退到旧的属性读取。 */
+    let source
+    try { source = ui?.sessionStatus } catch { source = undefined }
+    if (source === undefined || source === null) {
+      try { source = G.ctx === null || G.ctx === undefined ? undefined : G.ctx.get('uiSession.sessionStatus') } catch { source = undefined }
+    }
     if (source === undefined || source === null || typeof source.getSnapshot !== 'function') return undefined
     setSessionStatusReady(true)
     const sync = () => {
