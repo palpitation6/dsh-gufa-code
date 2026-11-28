@@ -443,7 +443,7 @@ G.Explorer = function Explorer(props) {
           ),
           /* dsh-drag-ref 用非空的 .edrv-tree-chev 文本判断「这是文件夹」 */
           isDir ? h('span', { className: 'edrv-tree-chev', style: { display: 'none' } }, '▸') : null,
-          h('span', { className: 'gufa-tree-icon' }, h(G.Icon, { name: isDir ? (isExpanded ? 'folder-open' : 'folder') : 'file', size: 14 })),
+          h(G.FileIcon, { className: 'gufa-tree-icon', name: entry.name, folder: isDir, open: isExpanded }),
           h('span', { className: 'gufa-tree-name' }, entry.name),
           isDir && changedDirs.has(entry.path) ? h('span', { className: 'gufa-tree-problem', 'data-level': 'dir', title: t('explorer.changedDir') }) : null,
           !isDir && problems[entry.path] !== undefined

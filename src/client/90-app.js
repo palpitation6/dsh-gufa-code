@@ -2732,7 +2732,7 @@ G.GufaApp = function GufaApp(props) {
                 },
                 onAuxClick: (event) => { if (event.button === 1) closeTabWithConfirm(tab.path) },
               },
-              h(G.Icon, { name: 'file', size: 13 }),
+              h(G.FileIcon, { className: 'gufa-tab-icon', name: tab.path }),
               h('span', { className: 'gufa-tab-name' }, tab.title !== undefined && tab.title !== null ? tab.title : G.basename(tab.path)),
               problems[tab.path] !== undefined
                 ? h('span', { className: 'gufa-tab-problem', 'data-level': problems[tab.path].errors > 0 ? undefined : 'warning' })

@@ -132,6 +132,20 @@ G.Icon = function Icon(props) {
   )
 }
 
+/**
+ * 文件类型图标：彩色内联 SVG（数据来自 12-file-icons.js，由 scripts/build-file-icons.mjs 生成）。
+ * 直接内联而非 <img>/请求，是为了让文件树/标签页零额外网络开销，并且随主题行高缩放。
+ */
+G.FileIcon = function FileIcon(props) {
+  const iconName = G.fileIconName(props.name ?? '', { folder: props.folder === true, open: props.open === true })
+  return h('span', {
+    className: props.className,
+    style: props.style,
+    'aria-hidden': 'true',
+    dangerouslySetInnerHTML: { __html: G.fileIconSvg(iconName) },
+  })
+}
+
 /** 「古」印章 Logo（品牌艺术色，非主题 token）。 */
 G.Seal = function Seal(props) {
   const size = props.size ?? 24

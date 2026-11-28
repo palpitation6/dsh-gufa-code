@@ -1856,7 +1856,10 @@ html[data-platform=darwin][data-fullscreen] .gufa-titlebar{height:44px;padding-l
 .gufa-search-link:hover{text-decoration:underline}
 
 .gufa-tree-chevron{width:14px;flex:0 0 auto;opacity:.7;display:flex;align-items:center;justify-content:center}
-.gufa-tree-icon{width:15px;flex:0 0 auto;opacity:.85;display:flex;align-items:center;justify-content:center}
+.gufa-tree-icon{width:15px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.gufa-tree-icon svg{width:15px;height:15px;display:block}
+.gufa-tab-icon{flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.gufa-tab-icon svg{width:13px;height:13px;display:block}
 .gufa-tree-badge{font-size:10px;color:var(--gufa-accent);flex:0 0 auto;font-weight:600}
 .gufa-panel-section{display:flex;flex-direction:column;padding:8px 10px;gap:8px}
 .gufa-row{display:flex;align-items:center;gap:8px;min-width:0}
