@@ -16,7 +16,7 @@ const GUFA_NS = 'gufa-code'
 const G = {}
 G.NS = GUFA_NS
 /** 客户端构建标记（排查页面是否加载了新代码时看标题栏） */
-G.BUILD = '1.3.231'
+G.BUILD = '1.3.232'
 G.PANEL_ID = 'gufa-code'
 /** 从哪个工作区点进来的（工作区菜单/节点按钮写入，App 启动时消费）。 */
 G.pendingEntryWorkspace = null
@@ -3044,7 +3044,14 @@ G.registerTemplateLanguages = function registerTemplateLanguages(monaco) {
         'editorWidget.border': gufaHexAlpha(fg, 0.12),
         'editorSuggestWidget.background': gufaHex(layer),
         'editorSuggestWidget.border': gufaHexAlpha(fg, 0.12),
+        /* 显式给全套 suggest 前景色：只改 selectedBackground 的话，选中行会继承
+           Monaco 浅色主题默认的白色前景，落在这个淡色选中条上就是白字浅蓝底（看不清）。 */
+        'editorSuggestWidget.foreground': gufaHex(fg),
         'editorSuggestWidget.selectedBackground': gufaHexAlpha(accent, 0.22),
+        'editorSuggestWidget.selectedForeground': gufaHex(fg),
+        'editorSuggestWidget.highlightForeground': gufaHex(accent),
+        'editorSuggestWidget.focusHighlightForeground': gufaHex(accent),
+        'editorSuggestWidget.selectedIconForeground': gufaHex(fg),
         'editorHoverWidget.background': gufaHex(layer),
         'editorHoverWidget.border': gufaHexAlpha(fg, 0.12),
         'editorBracketMatch.background': gufaHexAlpha(accent, 0.18),
@@ -3629,8 +3636,6 @@ const GUFA_LINT_ENABLED = true
       wordBasedSuggestions: 'currentDocument',
       acceptSuggestionOnEnter: 'on',
       tabCompletion: 'on',
-      /* onType 格式化：23-autoclose 靠它实现「输入 > 自动补结束标签」（Monaco 默认 false）。 */
-      formatOnType: true,
     }
   }
 
@@ -3924,12 +3929,6 @@ const GUFA_LINT_ENABLED = true
           } catch (error) {
             /* 补全注册失败不影响编辑器 */
           }
-          /* 输入 `>` 自动补结束标签（VS Code 的 auto closing tags，见 23-autoclose）。 */
-          try {
-            if (typeof G.registerAutoClosingTags === 'function') G.registerAutoClosingTags(monaco)
-          } catch (error) {
-            /* 自动闭合注册失败不影响编辑器 */
-          }
           /* 诊断统一由 Host 提供：JS 用项目 ESLint（尊重 .eslintrc/globals/rules），
              TS 回落 Host tsc；关掉 Monaco worker 诊断，避免同一个错误画两条线/问题计数翻倍。 */
           try {
@@ -3945,6 +3944,12 @@ const GUFA_LINT_ENABLED = true
             editor = instance
             editorRef.current = instance
             gufaBindSelectAllOccurrences(monaco, instance)
+            /* 输入 `>` 自动补结束标签（VS Code 的 auto closing tags，见 23-autoclose）。 */
+            try {
+              if (typeof G.bindAutoClosingTags === 'function') G.bindAutoClosingTags(monaco, instance)
+            } catch (error) {
+              /* 自动闭合绑定失败不影响编辑器 */
+            }
             try {
               try {
               G.__gufaEditorController = {
@@ -5665,33 +5670,59 @@ function gufaOpenTagAt(model, position) {
 }
 
 /**
- * 注册「输入 > 自动闭合标签」。幂等，整页只注册一次。
- * @param monaco AMD 加载到的 monaco 命名空间
+ * 注册「输入 > 自动闭合标签」。
+ *
+ * 用 editor.onDidType 而不是 onType formatting：后者由 Monaco 统一套用编辑，
+ * 光标会被带到插入文本的**末尾**（`<script>|</script>` 变成 `<script></script>|`）；
+ * executeEdits 能显式给 endCursorState，光标才会停在 `>` 与 `</tag>` 中间，和 VS Code 一致。
+ *
+ * @param monaco AMD 加载到的 monaco 命名空间（要 Range / Selection）
+ * @param editor monaco.editor.IStandaloneCodeEditor
  */
-G.registerAutoClosingTags = function registerAutoClosingTags(monaco) {
-  if (monaco === null || monaco === undefined || G.__gufaAutoCloseRegistered === true) return
-  if (typeof monaco.languages.registerOnTypeFormattingEditProvider !== 'function') return
-  G.__gufaAutoCloseRegistered = true
+G.bindAutoClosingTags = function bindAutoClosingTags(monaco, editor) {
+  if (monaco === null || monaco === undefined || editor === null || editor === undefined) return
+  if (editor.__gufaAutoCloseBound === true) return
+  editor.__gufaAutoCloseBound = true
   try {
-    monaco.languages.registerOnTypeFormattingEditProvider('html', {
-      autoFormatTriggerCharacters: ['>'],
-      provideOnTypeFormattingEdits(model, position, ch) {
-        if (ch !== '>') return []
-        const name = gufaOpenTagAt(model, position)
-        if (name === null) return []
-        return [{
-          range: {
-            startLineNumber: position.lineNumber,
-            startColumn: position.column,
-            endLineNumber: position.lineNumber,
-            endColumn: position.column,
-          },
-          text: `</${name}>`,
-        }]
-      },
+    editor.onDidType((typed) => {
+      if (typed !== '>') return
+      let model
+      try {
+        model = editor.getModel()
+      } catch {
+        return
+      }
+      if (model === null || model === undefined) return
+      /* 只处理 html 语言 id（.vue 也归到 html，见 host/fs.js 的 LANG_BY_EXT）。 */
+      try {
+        if (typeof model.getLanguageId === 'function' && model.getLanguageId() !== 'html') return
+      } catch {
+        return
+      }
+      const position = editor.getPosition()
+      if (position === null || position === undefined) return
+      const name = gufaOpenTagAt(model, position)
+      if (name === null) return
+      const line = position.lineNumber
+      const column = position.column
+      try {
+        editor.pushUndoStop()
+        editor.executeEdits(
+          'gufa-auto-close-tag',
+          [{
+            range: new monaco.Range(line, column, line, column),
+            text: `</${name}>`,
+            forceMoveMarkers: false,
+          }],
+          [new monaco.Selection(line, column, line, column)],
+        )
+        editor.pushUndoStop()
+      } catch (error) {
+        console.error('[gufa-code] 自动闭合标签失败', error)
+      }
     })
   } catch (error) {
-    console.error('[gufa-code] 注册标签自动闭合失败', error)
+    console.error('[gufa-code] 绑定标签自动闭合失败', error)
   }
 }
 

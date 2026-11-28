@@ -122,7 +122,14 @@
         'editorWidget.border': gufaHexAlpha(fg, 0.12),
         'editorSuggestWidget.background': gufaHex(layer),
         'editorSuggestWidget.border': gufaHexAlpha(fg, 0.12),
+        /* 显式给全套 suggest 前景色：只改 selectedBackground 的话，选中行会继承
+           Monaco 浅色主题默认的白色前景，落在这个淡色选中条上就是白字浅蓝底（看不清）。 */
+        'editorSuggestWidget.foreground': gufaHex(fg),
         'editorSuggestWidget.selectedBackground': gufaHexAlpha(accent, 0.22),
+        'editorSuggestWidget.selectedForeground': gufaHex(fg),
+        'editorSuggestWidget.highlightForeground': gufaHex(accent),
+        'editorSuggestWidget.focusHighlightForeground': gufaHex(accent),
+        'editorSuggestWidget.selectedIconForeground': gufaHex(fg),
         'editorHoverWidget.background': gufaHex(layer),
         'editorHoverWidget.border': gufaHexAlpha(fg, 0.12),
         'editorBracketMatch.background': gufaHexAlpha(accent, 0.18),
@@ -707,8 +714,6 @@ const GUFA_LINT_ENABLED = true
       wordBasedSuggestions: 'currentDocument',
       acceptSuggestionOnEnter: 'on',
       tabCompletion: 'on',
-      /* onType 格式化：23-autoclose 靠它实现「输入 > 自动补结束标签」（Monaco 默认 false）。 */
-      formatOnType: true,
     }
   }
 
@@ -1002,12 +1007,6 @@ const GUFA_LINT_ENABLED = true
           } catch (error) {
             /* 补全注册失败不影响编辑器 */
           }
-          /* 输入 `>` 自动补结束标签（VS Code 的 auto closing tags，见 23-autoclose）。 */
-          try {
-            if (typeof G.registerAutoClosingTags === 'function') G.registerAutoClosingTags(monaco)
-          } catch (error) {
-            /* 自动闭合注册失败不影响编辑器 */
-          }
           /* 诊断统一由 Host 提供：JS 用项目 ESLint（尊重 .eslintrc/globals/rules），
              TS 回落 Host tsc；关掉 Monaco worker 诊断，避免同一个错误画两条线/问题计数翻倍。 */
           try {
@@ -1023,6 +1022,12 @@ const GUFA_LINT_ENABLED = true
             editor = instance
             editorRef.current = instance
             gufaBindSelectAllOccurrences(monaco, instance)
+            /* 输入 `>` 自动补结束标签（VS Code 的 auto closing tags，见 23-autoclose）。 */
+            try {
+              if (typeof G.bindAutoClosingTags === 'function') G.bindAutoClosingTags(monaco, instance)
+            } catch (error) {
+              /* 自动闭合绑定失败不影响编辑器 */
+            }
             try {
               try {
               G.__gufaEditorController = {
